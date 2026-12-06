@@ -1,0 +1,11 @@
+{
+    "model_name": "Group14_Diabetes_Readmission_XGBoost",
+    "model_version": "1",
+    "registered_status": "READY",
+    "source_run_id": "a75813d8dc5f41c689d0f2805b076609",
+    "model_uri": "models:/Group14_Diabetes_Readmission_XGBoost/1",
+    "export_directory": "models/readmission_pipeline",
+    "schema_file": "models/input_schema.json",
+    "threshold": 0.5574653148651123,
+    "source_of_truth": "MLflow Model Registry"
+}

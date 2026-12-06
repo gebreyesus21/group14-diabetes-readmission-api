@@ -1,0 +1,12 @@
+services:
+  diabetes-readmission-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: group14-readmission-api
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      PYTHONUNBUFFERED: "1"
+    restart: unless-stopped
