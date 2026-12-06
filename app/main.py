@@ -9,7 +9,10 @@ import mlflow
 import mlflow.sklearn
 import pandas as pd
 
-from fastapi import FastAPI, HTTPException
+import secrets
+
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 
@@ -133,6 +136,35 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# ============================================================
+# API KEY AUTHENTICATION
+# ============================================================
+
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False
+)
+
+
+def require_api_key(
+    api_key: str | None = Depends(api_key_header)
+):
+    configured_key = os.getenv("API_KEY")
+
+    if not configured_key:
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication is not configured."
+        )
+
+    if (
+        not api_key
+        or not secrets.compare_digest(api_key, configured_key)
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing API key."
+        )
 
 # ============================================================
 # REQUEST SCHEMAS
@@ -322,7 +354,10 @@ def health_check():
 # ENDPOINT 2: SINGLE PREDICTION
 # ============================================================
 
-@app.post("/predict")
+@app.post(
+    "/predict",
+    dependencies=[Depends(require_api_key)]
+)
 def predict_single(request: PredictionRequest):
 
     try:
@@ -356,7 +391,10 @@ def predict_single(request: PredictionRequest):
 # ENDPOINT 3: BATCH PREDICTION
 # ============================================================
 
-@app.post("/predict/batch")
+@app.post(
+    "/predict/batch",
+    dependencies=[Depends(require_api_key)]
+)
 def predict_batch(request: BatchPredictionRequest):
 
     try:
