@@ -1,0 +1,60 @@
+﻿{
+    "individual_prediction_test":  {
+                                       "http_status":  200,
+                                       "records_processed":  1,
+                                       "request_id":  "0153811a-0dbc-438a-ade8-5ab47493c075",
+                                       "predicted_negative_count":  1,
+                                       "request_latency_ms":  1460.834,
+                                       "predicted_positive_count":  0,
+                                       "mean_probability":  0.517483,
+                                       "endpoint":  "/predict"
+                                   },
+    "model_version":  "1",
+    "monitoring_features":  {
+                                "raw_patient_features_logged":  false,
+                                "utc_timestamps":  true,
+                                "prediction_counts":  true,
+                                "docker_console_logging":  true,
+                                "request_monitoring":  true,
+                                "model_version_tracking":  true,
+                                "http_status_codes":  true,
+                                "request_latency_ms":  true,
+                                "jsonl_file_logging":  true,
+                                "probability_summaries":  true,
+                                "prediction_monitoring":  true,
+                                "unique_request_ids":  true
+                            },
+    "model_name":  "Group14_Diabetes_Readmission_XGBoost",
+    "module":  "FUSE-AI-201 Module 6.6 - Production Monitoring",
+    "project":  "Group 14 - Machine Learning-Based Prediction of 30-Day Hospital Readmission Risk for Diabetic Patients",
+    "environment":  "Local Docker container",
+    "verification_results":  {
+                                 "git_whitespace_check":  "PASS",
+                                 "jsonl_file_verification":  "PASS",
+                                 "python_syntax":  "PASS",
+                                 "request_id_correlation":  "PASS",
+                                 "individual_prediction_monitoring":  "PASS",
+                                 "prediction_event_logging":  "PASS",
+                                 "request_event_logging":  "PASS",
+                                 "batch_prediction_monitoring":  "PASS"
+                             },
+    "container":  "group14-readmission-monitoring-test",
+    "docker_image":  "group14-diabetes-readmission-api:1.3",
+    "limitations":  [
+                        "Tests used synthetic demonstration records, not real patient records.",
+                        "The monitoring implementation is an educational prototype, not a validated clinical monitoring system.",
+                        "The local Docker JSONL file is suitable for local verification; cloud container filesystems may be ephemeral.",
+                        "No automated alerting, drift detection, or retraining is claimed as completed in this module."
+                    ],
+    "verification_date":  "2026-12-07",
+    "batch_prediction_test":  {
+                                  "http_status":  200,
+                                  "records_processed":  2,
+                                  "request_id":  "01a6311a-681b-4aa2-9e2d-ce6e68329a92",
+                                  "predicted_negative_count":  2,
+                                  "request_latency_ms":  46.328,
+                                  "predicted_positive_count":  0,
+                                  "mean_probability":  0.517483,
+                                  "endpoint":  "/predict/batch"
+                              }
+}

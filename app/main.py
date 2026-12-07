@@ -1,7 +1,14 @@
-
+﻿
 import os
 import json
 import math
+import logging
+import time
+import uuid
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
 from pathlib import Path
 from typing import Any
 
@@ -63,7 +70,98 @@ THRESHOLD = 0.5574653148651123
 
 MAX_BATCH_SIZE = 500
 
+# ============================================================
+# MODULE 6.6 â€” MONITORING CONFIGURATION
+# ============================================================
 
+LOG_DIR = API_ROOT / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+LOG_FILE = LOG_DIR / "prediction_monitoring.jsonl"
+
+monitor_logger = logging.getLogger("group14.monitoring")
+monitor_logger.setLevel(logging.INFO)
+monitor_logger.propagate = False
+
+if not monitor_logger.handlers:
+    file_handler = RotatingFileHandler(
+        LOG_FILE,
+        maxBytes=5 * 1024 * 1024,
+        backupCount=3,
+        encoding="utf-8"
+    )
+
+    file_handler.setFormatter(
+        logging.Formatter("%(message)s")
+    )
+
+    monitor_logger.addHandler(file_handler)
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(
+        logging.Formatter("%(message)s")
+    )
+
+    monitor_logger.addHandler(console_handler)
+
+
+
+
+def write_monitor_event(event: dict[str, Any]) -> None:
+    """
+    Write one structured JSON monitoring event.
+
+    Raw patient features and API keys must never be logged.
+    """
+
+    monitor_logger.info(
+        json.dumps(event, default=str)
+    )
+
+def write_prediction_monitor_event(
+    request: Request,
+    results: list[dict[str, Any]],
+    endpoint: str
+) -> None:
+    """
+    Log aggregate prediction statistics only.
+    Never log individual patient features.
+    """
+
+    probabilities = [
+        float(item["readmission_probability"])
+        for item in results
+    ]
+
+    positive_count = sum(
+        int(item["predicted_class"]) == 1
+        for item in results
+    )
+
+    negative_count = len(results) - positive_count
+
+    event = {
+        "event_type": "prediction",
+        "request_id": getattr(
+            request.state, "request_id", None
+        ),
+        "timestamp_utc": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "endpoint": endpoint,
+        "records_processed": len(results),
+        "predicted_positive_count": positive_count,
+        "predicted_negative_count": negative_count,
+        "mean_probability": round(
+            sum(probabilities) / len(probabilities), 6
+        ),
+        "minimum_probability": min(probabilities),
+        "maximum_probability": max(probabilities),
+        "model_name": MODEL_NAME,
+        "model_version": MODEL_VERSION,
+        "threshold": THRESHOLD
+    }
+
+    write_monitor_event(event)
 # ============================================================
 # LOAD INPUT SCHEMA
 # ============================================================
@@ -135,7 +233,60 @@ app = FastAPI(
     ),
     version="1.0.0"
 )
+# ============================================================
+# MODULE 6.6 â€” REQUEST MONITORING MIDDLEWARE
+# ============================================================
 
+class MonitoringMiddleware(BaseHTTPMiddleware):
+
+    async def dispatch(self, request: Request, call_next):
+
+        request_id = str(uuid.uuid4())
+        request.state.request_id = request_id
+        start_time = time.perf_counter()
+
+        timestamp = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+        status_code = 500
+
+        try:
+            response = await call_next(request)
+
+            status_code = response.status_code
+
+            response.headers["X-Request-ID"] = request_id
+
+            return response
+
+        except Exception:
+
+            raise
+
+        finally:
+
+            latency_ms = round(
+                (time.perf_counter() - start_time) * 1000,
+                3
+            )
+
+            event = {
+                "event_type": "api_request",
+                "request_id": request_id,
+                "timestamp_utc": timestamp,
+                "method": request.method,
+                "endpoint": request.url.path,
+                "status_code": status_code,
+                "latency_ms": latency_ms,
+                "model_name": MODEL_NAME,
+                "model_version": MODEL_VERSION
+            }
+
+            write_monitor_event(event)
+
+
+app.add_middleware(MonitoringMiddleware)
 # ============================================================
 # API KEY AUTHENTICATION
 # ============================================================
@@ -353,17 +504,24 @@ def health_check():
 # ============================================================
 # ENDPOINT 2: SINGLE PREDICTION
 # ============================================================
-
 @app.post(
     "/predict",
     dependencies=[Depends(require_api_key)]
 )
-def predict_single(request: PredictionRequest):
-
+def predict_single(
+    request: PredictionRequest,
+    http_request: Request
+):
     try:
         result = predict_records(
             [request.features]
         )[0]
+
+        write_prediction_monitor_event(
+            http_request,
+            [result],
+            "/predict"
+        )
 
         return {
             "success": True,
@@ -385,8 +543,6 @@ def predict_single(request: PredictionRequest):
             status_code=503,
             detail="Prediction service is temporarily unavailable."
         )
-
-
 # ============================================================
 # ENDPOINT 3: BATCH PREDICTION
 # ============================================================
@@ -395,10 +551,18 @@ def predict_single(request: PredictionRequest):
     "/predict/batch",
     dependencies=[Depends(require_api_key)]
 )
-def predict_batch(request: BatchPredictionRequest):
+def predict_batch(
+    request: BatchPredictionRequest,
+    http_request: Request
+):
 
     try:
         results = predict_records(request.records)
+        write_prediction_monitor_event(
+           http_request,
+           results,
+          "/predict/batch"
+          )
 
         return {
             "success": True,
@@ -421,7 +585,6 @@ def predict_batch(request: BatchPredictionRequest):
             status_code=503,
             detail="Batch prediction service is temporarily unavailable."
         )
-
 
 # ============================================================
 # ROOT ENDPOINT
