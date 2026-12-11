@@ -30,16 +30,13 @@ The application is intended for educational demonstration and model evaluation o
 
 ## 3. Group Members
 
-1. Ababa Gudisa Lebeta
-2. Abraham Gebremedhin Kebedow
-3. Amanuel Tadele Kinati
-4. Ebisa Chemeda Kesi
-5. Eyob Tekaligne Koricha
-6. Frehiwot Tsegazeab Kidane
-7. Gebreyesus Gebrerufael Kidanu – Group Leader
-8. Geremew Dessalegn Kersie
-9. Muna Abdulsemed Kedir
-10. Yohannes Kebede
+1. Abraham Gebremedhin Kebedow
+2. Eyob Tekaligne Koricha
+3. Frehiwot Tsegazeab Kidane
+4. Gebreyesus Gebrerufael Kidanu
+5. Geremew Dessalegn Kersie
+6. Muna Abdulsemed Kedir
+7. Yohannes Kebede
 
 ## 4. Prediction Target
 
