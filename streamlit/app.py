@@ -647,27 +647,18 @@ st.sidebar.caption(
     "Educational prototype"
 )
 
-
 # ------------------------------------------------------------
-# PROJECT HEADER
+# PROJECT HEADER - NATIVE STREAMLIT COMPONENTS
 # ------------------------------------------------------------
 
-st.markdown(
-    f"""
-    <div class="hero">
-        <h2 style="margin:0;">
-            {PROJECT_TITLE}
-        </h2>
+st.title(PROJECT_TITLE)
 
-        <p style="margin:0.5rem 0 0 0;">
-            {GROUP_NAME} · {SELECTED_MODEL} ·
-            FastAPI-connected Streamlit dashboard
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True,
+st.caption(
+    f"{GROUP_NAME} · {SELECTED_MODEL} · "
+    "FastAPI-connected Streamlit dashboard"
 )
 
+st.divider()
 
 # ------------------------------------------------------------
 # EDUCATIONAL DISCLAIMER
@@ -1079,116 +1070,113 @@ elif page == "Model Performance":
         "This dashboard is intended for demonstration and learning."
     )
 
-
 # ============================================================
 # PAGE 5: FEATURE IMPORTANCE
 # ============================================================
 
 elif page == "Feature Importance":
 
-    st.subheader("Feature importance")
+    st.subheader("XGBoost Feature Importance")
 
-    candidates = [
-        APP_DIR / "feature_importance.csv",
-        APP_DIR.parent / "models" / "feature_importance.csv",
-        APP_DIR.parent / "evaluation" / "feature_importance.csv",
-    ]
-
-    importance_path = next(
-        (
-            path
-            for path in candidates
-            if path.exists()
-        ),
-        None
+    st.caption(
+        "Importance scores extracted from the trained "
+        "Group 14 XGBoost model. These scores describe "
+        "model importance, not causal effects."
     )
 
-    if importance_path is None:
+    importance_path = APP_DIR / "feature_importance.csv"
 
-        st.info(
-            "Feature-importance data has not yet been added "
-            "to the repository. Add feature_importance.csv "
-            "to the streamlit folder to display it."
+    if not importance_path.exists():
+
+        st.warning(
+            "feature_importance.csv was not found "
+            "inside the streamlit folder."
         )
 
     else:
 
         try:
 
-            importance = pd.read_csv(
-                importance_path
-            )
+            importance = pd.read_csv(importance_path)
 
-            if importance.empty:
+            required_columns = {"feature", "importance"}
 
-                st.info(
-                    "The feature-importance file contains no records."
+            if not required_columns.issubset(importance.columns):
+
+                st.error(
+                    "The CSV must contain feature and importance columns."
+                )
+
+            elif importance.empty:
+
+                st.warning(
+                    "The feature-importance CSV is empty."
                 )
 
             else:
 
-                st.dataframe(
-                    importance,
-                    use_container_width=True
+                importance["importance"] = pd.to_numeric(
+                    importance["importance"],
+                    errors="coerce"
                 )
 
-                numeric_cols = (
+                importance = (
                     importance
-                    .select_dtypes(include="number")
-                    .columns.tolist()
+                    .dropna(subset=["feature", "importance"])
+                    .sort_values(
+                        "importance",
+                        ascending=False
+                    )
+                    .reset_index(drop=True)
                 )
 
-                feature_col = next(
-                    (
-                        col
-                        for col in importance.columns
-                        if col.lower() in {
-                            "feature",
-                            "feature_name",
-                            "name"
-                        }
-                    ),
-                    importance.columns[0]
+                importance.insert(
+                    0,
+                    "Rank",
+                    range(1, len(importance) + 1)
                 )
 
-                value_col = next(
-                    (
-                        col
-                        for col in numeric_cols
-                        if col.lower() in {
-                            "importance",
-                            "importance_score",
-                            "gain",
-                            "weight"
-                        }
-                    ),
-                    numeric_cols[0] if numeric_cols else None
+                top20 = importance.head(20).copy()
+
+                st.metric(
+                    "Total transformed features",
+                    f"{len(importance):,}"
                 )
 
-                if value_col:
+                st.markdown("#### Top 20 important features")
 
-                    chart_df = (
-                        importance[
-                            [feature_col, value_col]
-                        ]
-                        .dropna()
-                        .sort_values(
-                            value_col,
-                            ascending=False
-                        )
-                        .head(20)
-                    )
+                st.dataframe(
+                    top20,
+                    use_container_width=True,
+                    hide_index=True
+                )
 
-                    st.bar_chart(
-                        chart_df.set_index(feature_col)
-                    )
+                st.markdown("#### Feature importance chart")
 
-                else:
+                chart_df = (
+                    top20
+                    .set_index("feature")[["importance"]]
+                    .sort_values("importance")
+                )
 
-                    st.warning(
-                        "Could not identify a numeric "
-                        "importance column in this CSV."
-                    )
+                st.bar_chart(
+                    chart_df,
+                    horizontal=True
+                )
+
+                st.download_button(
+                    "Download complete feature importance CSV",
+                    data=importance.drop(
+                        columns=["Rank"]
+                    ).to_csv(index=False).encode("utf-8"),
+                    file_name="group14_feature_importance.csv",
+                    mime="text/csv"
+                )
+
+                st.caption(
+                    "Source: trained Group 14 XGBoost pipeline. "
+                    "All 2,383 transformed features are retained."
+                )
 
         except Exception as exc:
 
