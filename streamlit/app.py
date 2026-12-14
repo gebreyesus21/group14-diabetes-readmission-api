@@ -1,7 +1,7 @@
 import os
 import json
 from pathlib import Path
-
+import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
@@ -1154,24 +1154,56 @@ elif page == "Feature Importance":
                 st.markdown("#### Feature importance chart")
 
                
-                # Highest importance first
-                chart_df = (
+                # Sort features by importance: highest first
+                chart_data = (
                     top20
                     .sort_values(
                         "importance",
                         ascending=False
                     )
-                    .set_index("feature")[["importance"]]
+                    .copy()
                 )
 
-                # Reverse display order so highest appears at the top
-                chart_df = chart_df.iloc[::-1]
-
-                st.bar_chart(
-                    chart_df,
-                    horizontal=True
+                # Create chart with highest importance at the top
+                feature_chart = (
+                    alt.Chart(chart_data)
+                    .mark_bar()
+                    .encode(
+                        x=alt.X(
+                            "importance:Q",
+                            title="Importance Score"
+                        ),
+                        y=alt.Y(
+                            "feature:N",
+                            sort=alt.SortField(
+                                field="importance",
+                                order="descending"
+                            ),
+                            title="Feature"
+                        ),
+                        tooltip=[
+                            alt.Tooltip(
+                                "feature:N",
+                                title="Feature"
+                            ),
+                            alt.Tooltip(
+                                "importance:Q",
+                                title="Importance",
+                                format=".6f"
+                            )
+                        ]
+                    )
+                    .properties(
+                        height=600
+                    )
                 )
 
+                st.altair_chart(
+                    feature_chart,
+                    use_container_width=True
+                )
+
+                
                 
                 st.download_button(
                     "Download complete feature importance CSV",
