@@ -1153,17 +1153,26 @@ elif page == "Feature Importance":
 
                 st.markdown("#### Feature importance chart")
 
+               
+                # Highest importance first
                 chart_df = (
                     top20
+                    .sort_values(
+                        "importance",
+                        ascending=False
+                    )
                     .set_index("feature")[["importance"]]
-                    .sort_values("importance")
                 )
+
+                # Reverse display order so highest appears at the top
+                chart_df = chart_df.iloc[::-1]
 
                 st.bar_chart(
                     chart_df,
                     horizontal=True
                 )
 
+                
                 st.download_button(
                     "Download complete feature importance CSV",
                     data=importance.drop(
