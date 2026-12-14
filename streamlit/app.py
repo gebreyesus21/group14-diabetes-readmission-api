@@ -1,4 +1,3 @@
-```python
 import os
 import json
 from pathlib import Path
@@ -1263,4 +1262,4 @@ st.sidebar.divider()
 st.sidebar.caption(
     "Group 14 · Educational use only"
 )
-```
+
