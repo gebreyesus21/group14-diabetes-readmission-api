@@ -15,7 +15,7 @@
 
 ## 1. Project Overview
 
-Group 14 developed an educational machine-learning application to estimate the likelihood that an eligible hospital encounter involving a patient with diabetes will have a recorded readmission within 30 days.
+We developed an educational machine-learning application to estimate the likelihood that an eligible hospital encounter involving a patient with diabetes will have a recorded readmission within 30 days.
 
 The project uses the public **Diabetes 130-US Hospitals for Years 1999–2008** dataset. It demonstrates the machine-learning development lifecycle, including data preparation, model development, evaluation, experiment tracking, API development, containerization, deployment, monitoring, drift analysis, retraining evaluation, and model governance.
 
